@@ -62,6 +62,13 @@ Rails.application.config.to_prepare do
     controller.prepend(Spree::BankPayments::ReleaseOnOtherMethod)
   end
 
+  # Spree 6.0.7 fences a cart once a payment session on it has taken money;
+  # a bank transfer session takes none until a transfer is applied.
+  if Spree::Cart.method_defined?(:payment_session_settled?) &&
+     !Spree::Cart.ancestors.include?(Spree::BankPayments::CartFence)
+    Spree::Cart.prepend(Spree::BankPayments::CartFence)
+  end
+
   # Swaps in the freshly autoloaded adjuster after a code reload. A no-op on
   # first boot, before core has seeded the array.
   Spree::BankPayments.register_discount_adjuster!

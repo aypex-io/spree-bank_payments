@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file.
 
+## 6.1.2
+
+### Fixed
+
+- **Spree 6.0.7 no longer locks a cart whose buyer chose bank transfer but
+  whose order was not placed.** From 6.0.7 Spree fences a cart once a payment
+  session on it is processing or completed: the Store API answers its cart
+  writes with 409 `completion_in_progress`, so the gateway webhook can still
+  place the order for the money taken. A bank transfer session is processing
+  as soon as the buyer completes it, but no money moves until a transfer is
+  applied to the placed order. So when placing the order then failed (a line
+  out of stock, a coupon lapsed), the buyer could not change the cart, choose
+  bank transfer again or choose another method. Choosing another method also
+  left the bank transfer payment pending and its discount on the cart, because
+  `ReleaseSelection` refuses to release a claimed cart.
+
+  `Spree::BankPayments::CartFence`, prepended onto `Spree::Cart` where Spree
+  defines `payment_session_settled?`, decides the fence as Spree does over the
+  cart's sessions, leaving out bank transfer sessions that no completed payment
+  settled. Every other gateway's session fences the cart as before, and so
+  does a bank transfer session whose payment is completed. A completion
+  attempt still claims the cart. Spree 6.0.0 to 6.0.6 are unaffected.
+
+  `CartFence` repeats the body of Spree's method; a spec fails on each new
+  Spree release until the copy has been checked against it.
+
+The dashboard plugin is unchanged; it moves to 6.1.2 with the gem.
+
 ## 6.1.1
 
 A dashboard plugin release. The gem's Ruby code is unchanged; it moves to
