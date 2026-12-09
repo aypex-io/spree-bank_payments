@@ -50,6 +50,12 @@ The suite must print nothing and raise no deprecations:
   `ReleaseSelection` takes bank transfer back off a cart; the
   `ReleaseOnOtherMethod` prepend runs it before the Store API sizes another
   method's session or payment.
+- **The cart fence (Spree 6.0.7+)**: Spree locks a cart whose payment session
+  is processing or completed, reading it as money taken. A bank transfer
+  session takes none until a transfer is applied, so `CartFence` (prepended
+  onto `Spree::Cart` where `payment_session_settled?` exists) leaves unpaid
+  bank transfer sessions out of that decision. Its body copies Spree's: check
+  it on every Spree release (`cart_fence_spec.rb` fails until you do).
 - **Completion**: `SettleAtCompletion` (Spree's `carts.complete.validate`
   hook, under the cart lock) re-quotes the completed bank session and resizes
   its payment, and releases any bank session the buyer never completed.
