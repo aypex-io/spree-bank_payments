@@ -68,6 +68,26 @@ RSpec.describe 'Bank transfer chosen, order not placed, through the Store API', 
     end
   end
 
+  # Spree 6.1 returns the payment of a cart that no retry can complete. A bank
+  # transfer took none, so the buyer gets the failure itself and keeps the
+  # session to complete once the cart is fixed.
+  context 'when completing fails for a reason only a change to the cart fixes' do
+    before do
+      cart.update_columns(email: nil)
+      post "#{base}/complete", headers: headers, as: :json
+    end
+
+    it 'answers with the failure, not a returned payment' do
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).not_to eq('payment_returned')
+    end
+
+    it 'leaves the bank transfer session and its payment as they were' do
+      expect(bank_session.reload).to have_attributes(status: 'processing')
+      expect(bank_session.reload_payment).to have_attributes(status: 'pending')
+    end
+  end
+
   it 'places the order when the buyer tries again' do
     patch "#{base}/payment_sessions/#{bank_session.prefixed_id}/complete", params: {}, headers: headers, as: :json
     post "#{base}/complete", headers: headers, as: :json

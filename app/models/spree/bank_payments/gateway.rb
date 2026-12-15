@@ -195,11 +195,14 @@ module Spree
         payment.status != 'void'
       end
 
-      # Spree 6 offers staff a Capture action whenever this is true. A bank
-      # transfer payment is captured only by applying a transfer to it (see
-      # Spree::BankPayments::GuardCapture).
+      # Spree 6 offers staff a Capture action whenever this is true, and from
+      # 6.1 its capture workflow refuses a capture when it is false. A bank
+      # transfer payment is captured only by applying a transfer to it, so
+      # this is true only inside that capture (ApplyTransfer#capture). Staff,
+      # the Admin API and Spree's digital-link check read it outside one, and
+      # Spree::BankPayments::GuardCapture refuses any other capture anyway.
       def can_capture?(_payment)
-        false
+        Spree::BankPayments::Current.applying_transfer.present?
       end
 
       def void(*)

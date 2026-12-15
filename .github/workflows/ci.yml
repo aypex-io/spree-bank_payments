@@ -18,8 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         ruby: ['3.3', '4.0']
-        # The oldest Spree the gemspec allows, and the newest release (empty).
-        spree: ['6.0.0', '']
+        # The oldest Spree the gemspec allows, the first with the cart fence, and
+        # the newest release (empty).
+        spree: ['6.0.0', '6.0.7', '']
     services:
       postgres:
         image: postgres:16
