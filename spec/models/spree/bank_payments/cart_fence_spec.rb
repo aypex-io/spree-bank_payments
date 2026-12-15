@@ -61,10 +61,44 @@ RSpec.describe Spree::BankPayments::CartFence do
     expect(cart.reload.completion_claimed?).to be(true)
   end
 
+  # Spree 6.1 returns the payment of every session holding money when a
+  # completion is blocked; an unpaid bank transfer holds none.
+  describe '#payment_sessions_holding_money' do
+    before do
+      skip 'Spree returns blocked payments from 6.1' unless Spree::Cart.include?(Spree::BankPayments::UnpaidSessionsHoldNoMoney)
+    end
+
+    it 'is prepended onto Spree::Cart' do
+      expect(Spree::Cart.ancestors).to include(Spree::BankPayments::UnpaidSessionsHoldNoMoney)
+    end
+
+    it 'leaves out a bank transfer session the buyer completed but nobody paid' do
+      complete_bank_transfer
+
+      expect(cart.reload.payment_sessions_holding_money).to be_empty
+    end
+
+    it 'lists a bank transfer session once a transfer has paid it' do
+      session = complete_bank_transfer
+      session.reload_payment.update_columns(status: 'completed')
+
+      expect(cart.reload.payment_sessions_holding_money).to contain_exactly(session)
+    end
+
+    it "lists another gateway's session beside an unpaid bank transfer" do
+      complete_bank_transfer
+      other = create(:bogus_payment_session, :processing, cart: cart)
+      create(:payment, order: cart, payment_method: other.payment_method,
+                       amount: cart.total, status: 'pending', response_code: other.external_id)
+
+      expect(cart.reload.payment_sessions_holding_money).to contain_exactly(other)
+    end
+  end
+
   # CartFence#payment_session_settled? repeats Spree's own body over fewer
   # sessions. Check it against each new Spree release, then add the version.
   it 'has been checked against this Spree release' do
-    expect(Spree.version).to be_in(%w[6.0.7]),
+    expect(Spree.version).to be_in(%w[6.0.7 6.1.0]),
                              "Spree #{Spree.version} is not checked. Compare Spree::Cart#payment_session_settled? " \
                              'with Spree::BankPayments::CartFence, update the copy if Spree changed it, then add ' \
                              'the version here.'

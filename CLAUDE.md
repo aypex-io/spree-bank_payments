@@ -9,7 +9,7 @@ unique payment reference, an optional discount, automatic reconciliation of
 incoming transfers through pluggable reconcilers, and expiry of unpaid
 orders. Namespace `Spree::BankPayments`, `require 'spree/bank_payments'`.
 
-It targets **Spree 6.0** (`spree ~> 6.0`, Ruby >= 3.3, PostgreSQL only). The
+It targets **Spree 6.0 and 6.1** (`spree ~> 6.0`, Ruby >= 3.3, PostgreSQL only). The
 major version tracks Spree's. Spree 5.6 lives on `5-3-stable` (5.3.x).
 
 This is a **public repo**: code, docs, specs and commit messages use example
@@ -55,7 +55,10 @@ The suite must print nothing and raise no deprecations:
   session takes none until a transfer is applied, so `CartFence` (prepended
   onto `Spree::Cart` where `payment_session_settled?` exists) leaves unpaid
   bank transfer sessions out of that decision. Its body copies Spree's: check
-  it on every Spree release (`cart_fence_spec.rb` fails until you do).
+  it on every Spree release (`cart_fence_spec.rb` fails until you do). From
+  6.1 `UnpaidSessionsHoldNoMoney` (prepended where Spree defines it) also
+  leaves them out of `Cart#payment_sessions_holding_money`, the sessions
+  Spree returns the payment of when a completion is blocked.
 - **Completion**: `SettleAtCompletion` (Spree's `carts.complete.validate`
   hook, under the cart lock) re-quotes the completed bank session and resizes
   its payment, and releases any bank session the buyer never completed.
@@ -76,7 +79,9 @@ The suite must print nothing and raise no deprecations:
   settles through `Spree.payment_capture_workflow`, flagging
   `Spree::BankPayments::Current.applying_transfer`; `GuardCapture`
   (`payments.capture.validate`) refuses every other capture of a bank
-  transfer payment, and `Gateway#can_capture?` is false.
+  transfer payment. `Gateway#can_capture?` is true only while that flag is
+  set: staff see no Capture action, and Spree 6.1's capture workflow, which
+  asks it too, lets the transfer's capture through.
 - **Expiry**: `ExpireSessionsJob` cancels through `Spree.order_cancel_workflow`,
   only while the reconciler is healthy, rescuing per session.
 - **Staff** work through the Admin API under `/api/v3/admin/bank_payments`

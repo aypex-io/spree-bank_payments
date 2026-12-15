@@ -1,6 +1,6 @@
 module Spree
   module BankPayments
     # Major version tracks Spree's major version: 6.x supports Spree 6.
-    VERSION = '6.1.2'.freeze
+    VERSION = '6.1.3'.freeze
   end
 end

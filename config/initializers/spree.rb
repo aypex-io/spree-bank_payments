@@ -69,6 +69,14 @@ Rails.application.config.to_prepare do
     Spree::Cart.prepend(Spree::BankPayments::CartFence)
   end
 
+  # Spree 6.1 returns the payment of a cart's sessions holding money when its
+  # completion is blocked; an unpaid bank transfer session holds none.
+  if Spree::Cart.method_defined?(:payment_sessions_holding_money) &&
+     Spree::Cart.ancestors.include?(Spree::BankPayments::CartFence) &&
+     !Spree::Cart.ancestors.include?(Spree::BankPayments::UnpaidSessionsHoldNoMoney)
+    Spree::Cart.prepend(Spree::BankPayments::UnpaidSessionsHoldNoMoney)
+  end
+
   # Swaps in the freshly autoloaded adjuster after a code reload. A no-op on
   # first boot, before core has seeded the array.
   Spree::BankPayments.register_discount_adjuster!

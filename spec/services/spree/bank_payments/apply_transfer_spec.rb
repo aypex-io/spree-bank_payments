@@ -141,6 +141,14 @@ RSpec.describe Spree::BankPayments::ApplyTransfer do
       expect(gateway.can_capture?(payment)).to be(false)
     end
 
+    # Spree 6.1's capture workflow asks the gateway too, so the capture a
+    # transfer makes has to be allowed.
+    it 'allows the capture only while a transfer is being applied' do
+      allowed = Spree::BankPayments::Current.set(applying_transfer: true) { gateway.can_capture?(payment) }
+
+      expect(allowed).to be(true)
+    end
+
     it "refuses Spree's capture workflow" do
       expect(Spree.payment_capture_workflow.call(payment: payment)).not_to be_success
     end

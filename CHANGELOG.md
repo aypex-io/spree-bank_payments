@@ -2,6 +2,42 @@
 
 All notable changes to this project are documented in this file.
 
+## 6.1.3
+
+Spree 6.1 support.
+
+### Fixed
+
+- **On Spree 6.1 a transfer can be applied again.** Spree 6.1's capture
+  workflow refuses a capture when the gateway's `can_capture?` is false. The
+  gateway answered false always, to keep the dashboard's Capture action
+  hidden, so every transfer, auto-applied or applied by staff, was refused
+  with `payment_not_capturable` and no bank transfer order could be paid.
+  `can_capture?` is now true only inside the capture `ApplyTransfer` runs
+  (`Spree::BankPayments::Current.applying_transfer`). Staff still see no
+  Capture action, and `GuardCapture` still refuses any other capture.
+- **On Spree 6.1 a blocked completion no longer "returns" an unpaid bank
+  transfer.** When a cart fails to complete for a reason no retry changes (a
+  lapsed coupon, a failed validation), Spree 6.1 returns the payment of every
+  session holding money on it: it voids the payment, cancels the session,
+  reports a `PaymentReturned` error and answers 422 `payment_returned`. It
+  counted a completed bank transfer session whose payment is pending, though
+  no money had moved, so the buyer was told their payment was returned and
+  lost the session. `Spree::BankPayments::UnpaidSessionsHoldNoMoney`,
+  prepended onto `Spree::Cart` where Spree defines
+  `payment_sessions_holding_money` (6.1 on), leaves unpaid bank transfer
+  sessions out of it, as `CartFence` leaves them out of the cart fence: the
+  buyer gets the failure itself and can complete with the same session once
+  the cart is fixed, as on 6.0.7.
+
+### Changed
+
+- `CartFence`'s copy of `payment_session_settled?` is checked against Spree
+  6.1.0, which leaves it unchanged.
+- CI also runs Spree 6.0.7, the first release with the cart fence.
+
+The dashboard plugin is unchanged; it moves to 6.1.3 with the gem.
+
 ## 6.1.2
 
 ### Fixed
