@@ -98,7 +98,7 @@ RSpec.describe Spree::BankPayments::CartFence do
   # CartFence#payment_session_settled? repeats Spree's own body over fewer
   # sessions. Check it against each new Spree release, then add the version.
   it 'has been checked against this Spree release' do
-    expect(Spree.version).to be_in(%w[6.0.7 6.1.0]),
+    expect(Spree.version).to be_in(%w[6.0.7 6.1.0 6.1.1]),
                              "Spree #{Spree.version} is not checked. Compare Spree::Cart#payment_session_settled? " \
                              'with Spree::BankPayments::CartFence, update the copy if Spree changed it, then add ' \
                              'the version here.'
